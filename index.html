@@ -243,7 +243,7 @@
     <canvas id="fx-canvas"></canvas>
 
     <!-- Keep "Tujhe Kitna Chahne Lage_320(KoshalWorld.Com).mp3" in the same folder as index.html -->
-    <audio id="bg-audio" src="Tujhe Kitna Chahne Lage_320(KoshalWorld.Com).mp3" loop preload="auto"></audio>
+    <audio id="bg-audio" src="Tujhe Kitna Chahne Lage_320(KoshalWorld.Com).mp3" loop preload="metadata"></audio>
 
     <!-- =========================================================================
          EXPERIENCE 0: PASSCODE LOCK SCREEN (TIME CAPSULE ENTRY)
@@ -914,10 +914,30 @@
 
         function renderModalPhoto(image, title) {
             return `
-                <img src="${image}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-55">
-                <img src="${image}" alt="${title}" class="relative z-10 max-w-full max-h-full w-auto h-auto object-contain rounded-lg shadow-lg">
+                <div class="absolute inset-0 bg-white/5 animate-pulse"></div>
+                <img src="${image}" alt="" aria-hidden="true" decoding="async" class="absolute inset-0 w-full h-full object-cover scale-110 blur-md opacity-50">
+                <img src="${image}" alt="${title}" decoding="async" fetchpriority="high" class="relative z-10 max-w-full max-h-full w-auto h-auto object-contain rounded-lg shadow-lg">
                 <span class="absolute bottom-2.5 right-2.5 z-20 px-2.5 py-0.5 rounded-full bg-void/75 border border-white/15 text-[10px] text-champagne/90 pointer-events-none">Tap to expand</span>
             `;
+        }
+
+        const preloadedImages = [];
+        function preloadAllPhotos() {
+            const seen = new Set();
+            const priorityList = [
+                'WhatsApp Image 2026-12-25 at 8.58.37 PM.jpeg',
+                ...HEART_STARS.map(s => s.image),
+                ...PHOTO_WALL.map(p => p.image)
+            ];
+            priorityList.forEach(src => {
+                if (!src || seen.has(src)) return;
+                seen.add(src);
+                const img = new Image();
+                img.decoding = 'async';
+                img.src = src;
+                if (img.decode) img.decode().catch(() => {});
+                preloadedImages.push(img);
+            });
         }
 
         function openLightbox(items, startIdx = 0) {
@@ -1017,7 +1037,7 @@
             if (!grid) return;
             grid.innerHTML = PHOTO_WALL.map((p, i) => `
                 <button type="button" onclick="openGalleryPhoto(${i})" style="transition-delay: ${(i % 3) * 90}ms" class="moment-reveal group relative block w-full mb-2.5 sm:mb-3 break-inside-avoid rounded-xl overflow-hidden border border-gold/25 bg-void/60 cursor-pointer focus:outline-none">
-                    <img src="${p.image}" alt="${p.title}" loading="lazy" class="w-full h-auto block group-hover:scale-[1.03] transition-transform duration-300">
+                    <img src="${p.image}" alt="${p.title}" loading="eager" decoding="async" class="w-full h-auto block group-hover:scale-[1.03] transition-transform duration-300">
                     <div class="absolute inset-0 bg-gradient-to-t from-void/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
                 </button>
             `).join('');
@@ -1565,6 +1585,7 @@ Your Love ✨`;
             renderStory();
             renderConstellation();
             renderPhotoWall();
+            preloadAllPhotos();
             updateCountdown();
             setInterval(updateCountdown, 1000);
             animateGalaxy();
